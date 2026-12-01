@@ -1,0 +1,8 @@
+env/
+__pycache__/
+*.pyc
+db.sqlite3
+.coverage
+htmlcov/
+.DS_Store
+.vscode/
