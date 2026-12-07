@@ -1,10 +1,14 @@
 from django.db.models import Q
-from rest_framework import viewsets
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from kanban_app.models import Board
-from .permissions import IsBoardOwnerOrMember
-from .serializers import BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer
+from kanban_app.models import Board, Task
+from .permissions import IsBoardOwnerOrMember, IsTaskBoardMember
+from .serializers import (
+    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
+    TaskSerializer, TaskUpdateSerializer,
+)
 
 
 class BoardViewSet(viewsets.ModelViewSet):
@@ -31,3 +35,45 @@ class BoardViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         """The logged-in user becomes the owner."""
         serializer.save(owner=self.request.user)
+
+
+class TaskViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin,
+                  mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    """Create (POST), update (PATCH) and delete tasks."""
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    permission_classes = [IsAuthenticated, IsTaskBoardMember]
+    http_method_names = ['post', 'patch', 'delete', 'options']
+
+    def get_serializer_class(self):
+        if self.action == 'partial_update':
+            return TaskUpdateSerializer
+        return self.serializer_class
+
+    def create(self, request, *args, **kwargs):
+        """Unknown board -> 404, not a member -> 403, before the body is validated."""
+        board_id = request.data.get('board')
+        if str(board_id).isdigit():
+            board = get_object_or_404(Board, pk=board_id)
+            self.check_object_permissions(request, board)
+        return super().create(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        """The logged-in user is stored as the creator."""
+        serializer.save(created_by=self.request.user)
+
+
+class AssignedToMeView(generics.ListAPIView):
+    """GET /api/tasks/assigned-to-me/ – tasks where the user is the assignee."""
+    serializer_class = TaskSerializer
+
+    def get_queryset(self):
+        return Task.objects.filter(assignee=self.request.user)
+
+
+class ReviewingView(generics.ListAPIView):
+    """GET /api/tasks/reviewing/ – tasks where the user is the reviewer."""
+    serializer_class = TaskSerializer
+
+    def get_queryset(self):
+        return Task.objects.filter(reviewer=self.request.user)

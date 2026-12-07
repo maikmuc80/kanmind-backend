@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from auth_app.api.serializers import UserSerializer
 from kanban_app.models import Board, Task
+from .permissions import is_board_member
 
 
 class BoardTaskSerializer(serializers.ModelSerializer):
@@ -73,3 +74,47 @@ class BoardUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Board
         fields = ['id', 'title', 'members', 'owner_data', 'members_data']
+
+
+class TaskSerializer(BoardTaskSerializer):
+    """Task with its board id; takes assignee_id and reviewer_id when writing."""
+    assignee_id = serializers.PrimaryKeyRelatedField(
+        source='assignee', queryset=User.objects.all(),
+        allow_null=True, required=False, write_only=True,
+    )
+    reviewer_id = serializers.PrimaryKeyRelatedField(
+        source='reviewer', queryset=User.objects.all(),
+        allow_null=True, required=False, write_only=True,
+    )
+
+    class Meta(BoardTaskSerializer.Meta):
+        fields = [
+            'id', 'board', 'title', 'description', 'status', 'priority',
+            'assignee', 'assignee_id', 'reviewer', 'reviewer_id', 'due_date', 'comments_count',
+        ]
+
+    def validate(self, attrs):
+        """Assignee and reviewer must belong to the task's board."""
+        board = attrs.get('board') or self.instance.board
+        for field in ('assignee', 'reviewer'):
+            user = attrs.get(field)
+            if user and not is_board_member(board, user):
+                raise serializers.ValidationError({f'{field}_id': 'User is not a member of this board.'})
+        return attrs
+
+
+class TaskUpdateSerializer(TaskSerializer):
+    """PATCH: same as TaskSerializer, but the board can not be changed."""
+
+    class Meta(TaskSerializer.Meta):
+        fields = [
+            'id', 'title', 'description', 'status', 'priority',
+            'assignee', 'assignee_id', 'reviewer', 'reviewer_id', 'due_date',
+        ]
+
+    def validate(self, attrs):
+        """Reject moving the task; the frontend resends the same board id, which is fine."""
+        new_board = self.initial_data.get('board', self.instance.board_id)
+        if str(new_board) != str(self.instance.board_id):
+            raise serializers.ValidationError({'board': 'The board of a task can not be changed.'})
+        return super().validate(attrs)
