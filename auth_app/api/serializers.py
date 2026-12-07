@@ -8,6 +8,23 @@ def get_fullname(user):
     return f'{user.first_name} {user.last_name}'.strip()
 
 
+class UserSerializer(serializers.ModelSerializer):
+    """Short user representation: id, email and full name."""
+    fullname = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['id', 'email', 'fullname']
+
+    def get_fullname(self, obj):
+        return get_fullname(obj)
+
+
+class EmailQuerySerializer(serializers.Serializer):
+    """Validates the ?email= query parameter of the email check."""
+    email = serializers.EmailField()
+
+
 class RegistrationSerializer(serializers.ModelSerializer):
     """Validates sign-up data and creates a user with email as username."""
     fullname = serializers.CharField(write_only=True)

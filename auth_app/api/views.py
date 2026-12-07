@@ -1,10 +1,14 @@
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import LoginSerializer, RegistrationSerializer, get_fullname
+from .serializers import (
+    EmailQuerySerializer, LoginSerializer, RegistrationSerializer, UserSerializer, get_fullname,
+)
 
 
 def auth_response(user):
@@ -37,3 +41,13 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(auth_response(serializer.validated_data['user']))
+
+
+class EmailCheckView(APIView):
+    """GET /api/email-check/?email=… – returns the user behind an email."""
+
+    def get(self, request):
+        serializer = EmailQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        user = get_object_or_404(User, email__iexact=serializer.validated_data['email'])
+        return Response(UserSerializer(user).data)
