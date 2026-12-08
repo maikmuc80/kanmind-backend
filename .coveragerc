@@ -1,0 +1,13 @@
+[run]
+source = .
+omit =
+    env/*
+    */migrations/*
+    manage.py
+    core/asgi.py
+    core/wsgi.py
+    */tests/*
+
+[report]
+show_missing = True
+skip_covered = False
