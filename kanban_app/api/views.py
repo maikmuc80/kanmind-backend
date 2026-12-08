@@ -4,22 +4,34 @@ from rest_framework import generics, mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board, Task
-from .permissions import IsBoardOwnerOrMember, IsCommentAuthor, IsTaskBoardMember
+from .permissions import (
+    IsBoardOwnerOrMember,
+    IsCommentAuthor,
+    IsTaskBoardMember,
+)
 from .serializers import (
-    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer, CommentSerializer,
-    TaskSerializer, TaskUpdateSerializer,
+    BoardDetailSerializer,
+    BoardListSerializer,
+    BoardUpdateSerializer,
+    CommentSerializer,
+    TaskSerializer,
+    TaskUpdateSerializer,
 )
 
 
 class BoardViewSet(viewsets.ModelViewSet):
     """List, create, read, update (PATCH) and delete boards."""
+
     queryset = Board.objects.all()
     serializer_class = BoardListSerializer
     permission_classes = [IsAuthenticated, IsBoardOwnerOrMember]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        """List only the user's boards; single lookups see all, so 403 and 404 stay apart."""
+        """List only the user's boards.
+
+        Single lookups search all boards, so 403 and 404 stay apart.
+        """
         if self.action != 'list':
             return self.queryset
         user = self.request.user
@@ -37,9 +49,14 @@ class BoardViewSet(viewsets.ModelViewSet):
         serializer.save(owner=self.request.user)
 
 
-class TaskViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin,
-                  mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class TaskViewSet(
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
     """Create (POST), update (PATCH) and delete tasks."""
+
     queryset = Task.objects.all()
     serializer_class = TaskSerializer
     permission_classes = [IsAuthenticated, IsTaskBoardMember]
@@ -51,7 +68,7 @@ class TaskViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin,
         return self.serializer_class
 
     def create(self, request, *args, **kwargs):
-        """Unknown board -> 404, not a member -> 403, before the body is validated."""
+        """Unknown board -> 404, not a member -> 403, then validate body."""
         board_id = request.data.get('board')
         if str(board_id).isdigit():
             board = get_object_or_404(Board, pk=board_id)
@@ -64,7 +81,8 @@ class TaskViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin,
 
 
 class AssignedToMeView(generics.ListAPIView):
-    """GET /api/tasks/assigned-to-me/ – tasks where the user is the assignee."""
+    """GET /api/tasks/assigned-to-me/ – tasks assigned to the user."""
+
     serializer_class = TaskSerializer
 
     def get_queryset(self):
@@ -73,6 +91,7 @@ class AssignedToMeView(generics.ListAPIView):
 
 class ReviewingView(generics.ListAPIView):
     """GET /api/tasks/reviewing/ – tasks where the user is the reviewer."""
+
     serializer_class = TaskSerializer
 
     def get_queryset(self):
@@ -80,12 +99,16 @@ class ReviewingView(generics.ListAPIView):
 
 
 class CommentListCreateView(generics.ListCreateAPIView):
-    """GET and POST /api/tasks/{task_id}/comments/ – for members of the task's board."""
+    """GET and POST /api/tasks/{task_id}/comments/ for board members."""
+
     serializer_class = CommentSerializer
     permission_classes = [IsAuthenticated, IsTaskBoardMember]
 
     def initial(self, request, *args, **kwargs):
-        """Load the task first: unknown task -> 404, not a member -> 403, before the body is checked."""
+        """Load the task before the body is checked.
+
+        Unknown task -> 404, not a board member -> 403.
+        """
         super().initial(request, *args, **kwargs)
         self.task = get_object_or_404(Task, pk=self.kwargs['task_id'])
         self.check_object_permissions(request, self.task)
@@ -100,11 +123,12 @@ class CommentListCreateView(generics.ListCreateAPIView):
 
 class CommentDeleteView(generics.DestroyAPIView):
     """DELETE /api/tasks/{task_id}/comments/{comment_id}/ – only the author."""
+
     serializer_class = CommentSerializer
     permission_classes = [IsAuthenticated, IsCommentAuthor]
     lookup_url_kwarg = 'comment_id'
 
     def get_queryset(self):
-        """Only comments of this task, so a comment id from another task gives 404."""
+        """Only comments of this task; a foreign comment id gives 404."""
         task = get_object_or_404(Task, pk=self.kwargs['task_id'])
         return task.comments.all()

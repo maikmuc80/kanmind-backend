@@ -5,13 +5,22 @@ from .models import Board, Comment, Task
 
 class TaskInline(admin.TabularInline):
     """Shows the tasks of a board directly on the board page."""
+
     model = Task
     extra = 0
-    fields = ['title', 'status', 'priority', 'assignee', 'reviewer', 'due_date']
+    fields = [
+        'title',
+        'status',
+        'priority',
+        'assignee',
+        'reviewer',
+        'due_date',
+    ]
 
 
 class CommentInline(admin.TabularInline):
     """Shows the comments of a task directly on the task page."""
+
     model = Comment
     extra = 0
     readonly_fields = ['created_at']
@@ -27,7 +36,15 @@ class BoardAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ['title', 'board', 'status', 'priority', 'assignee', 'reviewer', 'due_date']
+    list_display = [
+        'title',
+        'board',
+        'status',
+        'priority',
+        'assignee',
+        'reviewer',
+        'due_date',
+    ]
     list_filter = ['status', 'priority', 'board']
     search_fields = ['title', 'description']
     inlines = [CommentInline]

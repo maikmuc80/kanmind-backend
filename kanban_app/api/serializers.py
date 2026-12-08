@@ -8,6 +8,7 @@ from .permissions import is_board_member
 
 class BoardTaskSerializer(serializers.ModelSerializer):
     """Task as shown inside a board, with nested assignee and reviewer."""
+
     assignee = UserSerializer(read_only=True)
     reviewer = UserSerializer(read_only=True)
     comments_count = serializers.SerializerMethodField()
@@ -15,8 +16,15 @@ class BoardTaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
         fields = [
-            'id', 'title', 'description', 'status', 'priority',
-            'assignee', 'reviewer', 'due_date', 'comments_count',
+            'id',
+            'title',
+            'description',
+            'status',
+            'priority',
+            'assignee',
+            'reviewer',
+            'due_date',
+            'comments_count',
         ]
 
     def get_comments_count(self, obj):
@@ -25,6 +33,7 @@ class BoardTaskSerializer(serializers.ModelSerializer):
 
 class BoardListSerializer(serializers.ModelSerializer):
     """Board overview with counters; also used to create a board."""
+
     members = serializers.PrimaryKeyRelatedField(
         many=True, queryset=User.objects.all(), write_only=True
     )
@@ -36,8 +45,14 @@ class BoardListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Board
         fields = [
-            'id', 'title', 'members', 'member_count', 'ticket_count',
-            'tasks_to_do_count', 'tasks_high_prio_count', 'owner_id',
+            'id',
+            'title',
+            'members',
+            'member_count',
+            'ticket_count',
+            'tasks_to_do_count',
+            'tasks_high_prio_count',
+            'owner_id',
         ]
 
     def get_member_count(self, obj):
@@ -55,6 +70,7 @@ class BoardListSerializer(serializers.ModelSerializer):
 
 class BoardDetailSerializer(serializers.ModelSerializer):
     """Single board with its members and all of its tasks."""
+
     members = UserSerializer(many=True, read_only=True)
     tasks = BoardTaskSerializer(many=True, read_only=True)
 
@@ -65,6 +81,7 @@ class BoardDetailSerializer(serializers.ModelSerializer):
 
 class BoardUpdateSerializer(serializers.ModelSerializer):
     """Changes title and members; answers with full owner and member data."""
+
     members = serializers.PrimaryKeyRelatedField(
         many=True, queryset=User.objects.all(), write_only=True
     )
@@ -77,20 +94,37 @@ class BoardUpdateSerializer(serializers.ModelSerializer):
 
 
 class TaskSerializer(BoardTaskSerializer):
-    """Task with its board id; takes assignee_id and reviewer_id when writing."""
+    """Task with board id; takes assignee_id and reviewer_id on write."""
+
     assignee_id = serializers.PrimaryKeyRelatedField(
-        source='assignee', queryset=User.objects.all(),
-        allow_null=True, required=False, write_only=True,
+        source='assignee',
+        queryset=User.objects.all(),
+        allow_null=True,
+        required=False,
+        write_only=True,
     )
     reviewer_id = serializers.PrimaryKeyRelatedField(
-        source='reviewer', queryset=User.objects.all(),
-        allow_null=True, required=False, write_only=True,
+        source='reviewer',
+        queryset=User.objects.all(),
+        allow_null=True,
+        required=False,
+        write_only=True,
     )
 
     class Meta(BoardTaskSerializer.Meta):
         fields = [
-            'id', 'board', 'title', 'description', 'status', 'priority',
-            'assignee', 'assignee_id', 'reviewer', 'reviewer_id', 'due_date', 'comments_count',
+            'id',
+            'board',
+            'title',
+            'description',
+            'status',
+            'priority',
+            'assignee',
+            'assignee_id',
+            'reviewer',
+            'reviewer_id',
+            'due_date',
+            'comments_count',
         ]
 
     def validate(self, attrs):
@@ -99,7 +133,9 @@ class TaskSerializer(BoardTaskSerializer):
         for field in ('assignee', 'reviewer'):
             user = attrs.get(field)
             if user and not is_board_member(board, user):
-                raise serializers.ValidationError({f'{field}_id': 'User is not a member of this board.'})
+                raise serializers.ValidationError(
+                    {f'{field}_id': 'User is not a member of this board.'}
+                )
         return attrs
 
 
@@ -108,20 +144,34 @@ class TaskUpdateSerializer(TaskSerializer):
 
     class Meta(TaskSerializer.Meta):
         fields = [
-            'id', 'title', 'description', 'status', 'priority',
-            'assignee', 'assignee_id', 'reviewer', 'reviewer_id', 'due_date',
+            'id',
+            'title',
+            'description',
+            'status',
+            'priority',
+            'assignee',
+            'assignee_id',
+            'reviewer',
+            'reviewer_id',
+            'due_date',
         ]
 
     def validate(self, attrs):
-        """Reject moving the task; the frontend resends the same board id, which is fine."""
+        """Reject moving the task to another board.
+
+        The frontend resends the same board id, which is allowed.
+        """
         new_board = self.initial_data.get('board', self.instance.board_id)
         if str(new_board) != str(self.instance.board_id):
-            raise serializers.ValidationError({'board': 'The board of a task can not be changed.'})
+            raise serializers.ValidationError(
+                {'board': 'The board of a task can not be changed.'}
+            )
         return super().validate(attrs)
 
 
 class CommentSerializer(serializers.ModelSerializer):
-    """Comment with the author's full name; task and author are set by the view."""
+    """Comment with the author's name; task and author come from the view."""
+
     author = serializers.SerializerMethodField()
 
     class Meta:

@@ -7,7 +7,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .serializers import (
-    EmailQuerySerializer, LoginSerializer, RegistrationSerializer, UserSerializer, get_fullname,
+    EmailQuerySerializer,
+    LoginSerializer,
+    RegistrationSerializer,
+    UserSerializer,
+    get_fullname,
 )
 
 
@@ -24,6 +28,7 @@ def auth_response(user):
 
 class RegistrationView(APIView):
     """POST /api/registration/ – open to everyone."""
+
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -35,6 +40,7 @@ class RegistrationView(APIView):
 
 class LoginView(APIView):
     """POST /api/login/ – open to everyone."""
+
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -49,5 +55,7 @@ class EmailCheckView(APIView):
     def get(self, request):
         serializer = EmailQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
-        user = get_object_or_404(User, email__iexact=serializer.validated_data['email'])
+        user = get_object_or_404(
+            User, email__iexact=serializer.validated_data['email']
+        )
         return Response(UserSerializer(user).data)

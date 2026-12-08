@@ -1,4 +1,5 @@
 """Central URL routing: every app brings its own api/urls.py."""
+
 from django.contrib import admin
 from django.urls import include, path
 
