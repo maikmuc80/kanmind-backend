@@ -10,25 +10,24 @@ class BoardListCreateTests(KanbanTestCase):
 
     url = reverse('board-list')
 
+    def expected_board(self):
+        """The fixture board as GET /api/boards/ should list it."""
+        return {
+            'id': self.board.id,
+            'title': 'Projekt X',
+            'member_count': 1,
+            'ticket_count': 1,
+            'tasks_to_do_count': 1,
+            'tasks_high_prio_count': 1,
+            'owner_id': self.owner.id,
+        }
+
     def test_list_shows_boards_of_owner_and_member_with_counters(self):
         for user in (self.owner, self.member):
             self.login(user)
             response = self.client.get(self.url)
             self.assertEqual(response.status_code, status.HTTP_200_OK)
-            self.assertEqual(
-                response.data,
-                [
-                    {
-                        'id': self.board.id,
-                        'title': 'Projekt X',
-                        'member_count': 1,
-                        'ticket_count': 1,
-                        'tasks_to_do_count': 1,
-                        'tasks_high_prio_count': 1,
-                        'owner_id': self.owner.id,
-                    }
-                ],
-            )
+            self.assertEqual(response.data, [self.expected_board()])
 
     def test_list_hides_foreign_boards(self):
         self.login(self.outsider)

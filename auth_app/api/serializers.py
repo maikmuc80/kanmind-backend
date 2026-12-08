@@ -18,6 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ['id', 'email', 'fullname']
 
     def get_fullname(self, obj):
+        """Full name of the user, e.g. 'Max Mustermann'."""
         return get_fullname(obj)
 
 

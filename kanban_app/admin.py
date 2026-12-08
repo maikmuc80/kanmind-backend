@@ -28,6 +28,8 @@ class CommentInline(admin.TabularInline):
 
 @admin.register(Board)
 class BoardAdmin(admin.ModelAdmin):
+    """Board list with owner, search and the tasks inline."""
+
     list_display = ['title', 'owner']
     search_fields = ['title', 'owner__email']
     filter_horizontal = ['members']
@@ -36,6 +38,8 @@ class BoardAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
+    """Task list with filters for status, priority and board."""
+
     list_display = [
         'title',
         'board',
@@ -52,5 +56,7 @@ class TaskAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
+    """Comment list with search over content and author."""
+
     list_display = ['task', 'author', 'created_at']
     search_fields = ['content', 'author__email']

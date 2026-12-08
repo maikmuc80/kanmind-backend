@@ -21,6 +21,7 @@ class Board(models.Model):
         ordering = ['id']
 
     def __str__(self):
+        """Board title, shown in the admin and in dropdowns."""
         return self.title
 
 
@@ -28,12 +29,16 @@ class Task(models.Model):
     """A card on a board with status, priority, assignee and reviewer."""
 
     class Status(models.TextChoices):
+        """Allowed values for Task.status."""
+
         TO_DO = 'to-do', 'To do'
         IN_PROGRESS = 'in-progress', 'In progress'
         REVIEW = 'review', 'Review'
         DONE = 'done', 'Done'
 
     class Priority(models.TextChoices):
+        """Allowed values for Task.priority."""
+
         LOW = 'low', 'Low'
         MEDIUM = 'medium', 'Medium'
         HIGH = 'high', 'High'
@@ -77,6 +82,7 @@ class Task(models.Model):
         ordering = ['due_date', 'id']
 
     def __str__(self):
+        """Task title, shown in the admin and in dropdowns."""
         return self.title
 
 
@@ -100,4 +106,5 @@ class Comment(models.Model):
         ordering = ['created_at']
 
     def __str__(self):
+        """Author and task, e.g. 'max@example.de on API-Doku'."""
         return f'{self.author} on {self.task}'

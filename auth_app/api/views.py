@@ -32,6 +32,7 @@ class RegistrationView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """Validate the data, create the user and return a token."""
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -44,6 +45,7 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """Check email and password and return the token."""
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(auth_response(serializer.validated_data['user']))
@@ -53,6 +55,7 @@ class EmailCheckView(APIView):
     """GET /api/email-check/?email=… – returns the user behind an email."""
 
     def get(self, request):
+        """Return id, email and full name of the matching user."""
         serializer = EmailQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         user = get_object_or_404(

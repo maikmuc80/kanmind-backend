@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from kanban_app.models import Board, Task
+from kanban_app.models import Board, Comment, Task
 from .permissions import (
     IsBoardOwnerOrMember,
     IsCommentAuthor,
@@ -38,6 +38,7 @@ class BoardViewSet(viewsets.ModelViewSet):
         return self.queryset.filter(Q(owner=user) | Q(members=user)).distinct()
 
     def get_serializer_class(self):
+        """Detail and PATCH answer in their own format."""
         if self.action == 'retrieve':
             return BoardDetailSerializer
         if self.action == 'partial_update':
@@ -63,6 +64,7 @@ class TaskViewSet(
     http_method_names = ['post', 'patch', 'delete', 'options']
 
     def get_serializer_class(self):
+        """PATCH answers without board and comments_count."""
         if self.action == 'partial_update':
             return TaskUpdateSerializer
         return self.serializer_class
@@ -83,24 +85,29 @@ class TaskViewSet(
 class AssignedToMeView(generics.ListAPIView):
     """GET /api/tasks/assigned-to-me/ – tasks assigned to the user."""
 
+    queryset = Task.objects.all()
     serializer_class = TaskSerializer
 
     def get_queryset(self):
-        return Task.objects.filter(assignee=self.request.user)
+        """Tasks with the logged-in user as assignee."""
+        return self.queryset.filter(assignee=self.request.user)
 
 
 class ReviewingView(generics.ListAPIView):
     """GET /api/tasks/reviewing/ – tasks where the user is the reviewer."""
 
+    queryset = Task.objects.all()
     serializer_class = TaskSerializer
 
     def get_queryset(self):
-        return Task.objects.filter(reviewer=self.request.user)
+        """Tasks with the logged-in user as reviewer."""
+        return self.queryset.filter(reviewer=self.request.user)
 
 
 class CommentListCreateView(generics.ListCreateAPIView):
     """GET and POST /api/tasks/{task_id}/comments/ for board members."""
 
+    queryset = Comment.objects.all()
     serializer_class = CommentSerializer
     permission_classes = [IsAuthenticated, IsTaskBoardMember]
 
@@ -114,7 +121,8 @@ class CommentListCreateView(generics.ListCreateAPIView):
         self.check_object_permissions(request, self.task)
 
     def get_queryset(self):
-        return self.task.comments.all()
+        """Comments of the task loaded in initial()."""
+        return self.queryset.filter(task=self.task)
 
     def perform_create(self, serializer):
         """Task comes from the URL, author from the login."""
@@ -124,6 +132,7 @@ class CommentListCreateView(generics.ListCreateAPIView):
 class CommentDeleteView(generics.DestroyAPIView):
     """DELETE /api/tasks/{task_id}/comments/{comment_id}/ – only the author."""
 
+    queryset = Comment.objects.all()
     serializer_class = CommentSerializer
     permission_classes = [IsAuthenticated, IsCommentAuthor]
     lookup_url_kwarg = 'comment_id'
@@ -131,4 +140,4 @@ class CommentDeleteView(generics.DestroyAPIView):
     def get_queryset(self):
         """Only comments of this task; a foreign comment id gives 404."""
         task = get_object_or_404(Task, pk=self.kwargs['task_id'])
-        return task.comments.all()
+        return self.queryset.filter(task=task)

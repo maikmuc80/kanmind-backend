@@ -1,3 +1,1 @@
-from django.db import models
-
-# Create your models here.
+"""No own models: auth_app uses Django's built-in User model."""

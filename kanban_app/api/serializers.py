@@ -28,6 +28,7 @@ class BoardTaskSerializer(serializers.ModelSerializer):
         ]
 
     def get_comments_count(self, obj):
+        """Number of comments on the task."""
         return obj.comments.count()
 
 
@@ -56,15 +57,19 @@ class BoardListSerializer(serializers.ModelSerializer):
         ]
 
     def get_member_count(self, obj):
+        """Number of members; the owner only counts if added."""
         return obj.members.count()
 
     def get_ticket_count(self, obj):
+        """Number of all tasks on the board."""
         return obj.tasks.count()
 
     def get_tasks_to_do_count(self, obj):
+        """Number of tasks with status 'to-do'."""
         return obj.tasks.filter(status=Task.Status.TO_DO).count()
 
     def get_tasks_high_prio_count(self, obj):
+        """Number of tasks with priority 'high'."""
         return obj.tasks.filter(priority=Task.Priority.HIGH).count()
 
 
@@ -179,4 +184,5 @@ class CommentSerializer(serializers.ModelSerializer):
         fields = ['id', 'created_at', 'author', 'content']
 
     def get_author(self, obj):
+        """Full name of the comment author."""
         return get_fullname(obj.author)
