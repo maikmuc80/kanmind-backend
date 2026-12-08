@@ -25,3 +25,10 @@ class IsTaskBoardMember(BasePermission):
         if request.method == 'DELETE':
             return request.user.id in (obj.created_by_id, board.owner_id)
         return is_board_member(board, request.user)
+
+
+class IsCommentAuthor(BasePermission):
+    """Only the author may delete a comment."""
+
+    def has_object_permission(self, request, view, obj):
+        return obj.author_id == request.user.id

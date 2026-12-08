@@ -1,8 +1,8 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from auth_app.api.serializers import UserSerializer
-from kanban_app.models import Board, Task
+from auth_app.api.serializers import UserSerializer, get_fullname
+from kanban_app.models import Board, Comment, Task
 from .permissions import is_board_member
 
 
@@ -118,3 +118,15 @@ class TaskUpdateSerializer(TaskSerializer):
         if str(new_board) != str(self.instance.board_id):
             raise serializers.ValidationError({'board': 'The board of a task can not be changed.'})
         return super().validate(attrs)
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    """Comment with the author's full name; task and author are set by the view."""
+    author = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Comment
+        fields = ['id', 'created_at', 'author', 'content']
+
+    def get_author(self, obj):
+        return get_fullname(obj.author)

@@ -4,9 +4,9 @@ from rest_framework import generics, mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board, Task
-from .permissions import IsBoardOwnerOrMember, IsTaskBoardMember
+from .permissions import IsBoardOwnerOrMember, IsCommentAuthor, IsTaskBoardMember
 from .serializers import (
-    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
+    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer, CommentSerializer,
     TaskSerializer, TaskUpdateSerializer,
 )
 
@@ -77,3 +77,34 @@ class ReviewingView(generics.ListAPIView):
 
     def get_queryset(self):
         return Task.objects.filter(reviewer=self.request.user)
+
+
+class CommentListCreateView(generics.ListCreateAPIView):
+    """GET and POST /api/tasks/{task_id}/comments/ – for members of the task's board."""
+    serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticated, IsTaskBoardMember]
+
+    def initial(self, request, *args, **kwargs):
+        """Load the task first: unknown task -> 404, not a member -> 403, before the body is checked."""
+        super().initial(request, *args, **kwargs)
+        self.task = get_object_or_404(Task, pk=self.kwargs['task_id'])
+        self.check_object_permissions(request, self.task)
+
+    def get_queryset(self):
+        return self.task.comments.all()
+
+    def perform_create(self, serializer):
+        """Task comes from the URL, author from the login."""
+        serializer.save(task=self.task, author=self.request.user)
+
+
+class CommentDeleteView(generics.DestroyAPIView):
+    """DELETE /api/tasks/{task_id}/comments/{comment_id}/ – only the author."""
+    serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticated, IsCommentAuthor]
+    lookup_url_kwarg = 'comment_id'
+
+    def get_queryset(self):
+        """Only comments of this task, so a comment id from another task gives 404."""
+        task = get_object_or_404(Task, pk=self.kwargs['task_id'])
+        return task.comments.all()
