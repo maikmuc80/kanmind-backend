@@ -6,8 +6,10 @@ REST API for **KanMind**, a Kanban board app. Built with Django and Django REST 
 
 Live demo: **https://kanmind.maik-radke.de** (guest login or own test accounts; no email is sent, fictitious addresses work).
 
-The frontend is **not** part of this repository. It lives at
-[Developer-Akademie-Backendkurs/project.KanMind](https://github.com/Developer-Akademie-Backendkurs/project.KanMind).
+The frontend is **not** part of this repository. The original lives at
+[Developer-Akademie-Backendkurs/project.KanMind](https://github.com/Developer-Akademie-Backendkurs/project.KanMind);
+the version used for the live demo (with deployment files) is
+[maikmuc80/kanmind-frontend](https://github.com/maikmuc80/kanmind-frontend).
 
 ## Tech stack
 
@@ -54,10 +56,11 @@ The frontend has a **Guest Log in** button that uses `kevin@kovacsi.de` / `asdas
 create this user once after `migrate`:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/registration/ \
-  -H "Content-Type: application/json" \
-  -d '{"fullname": "Kevin Kovacsi", "email": "kevin@kovacsi.de", "password": "asdasdasd", "repeated_password": "asdasdasd"}'
+python manage.py create_guest_user
 ```
+
+The command does nothing if the guest already exists. For more test users simply register them
+in the frontend; no email is sent, so fictitious addresses like `anna@example.com` work.
 
 ### Running the frontend
 
@@ -98,11 +101,14 @@ Allowed values: `status` is one of `to-do`, `in-progress`, `review`, `done`;
 core/                Django project: settings, central URL routing
 auth_app/            Registration, login, email check
   api/               serializers.py, views.py, urls.py, permissions.py
+  management/        command create_guest_user
   tests/
 kanban_app/          Boards, tasks, comments (models and admin)
   api/               serializers.py, views.py, urls.py, permissions.py
   tests/
 postman/             Postman collection and environment
+Dockerfile           production image (gunicorn, WhiteNoise)
+.env.example         template for .env with the SECRET_KEY
 ```
 
 ## Things to know
@@ -119,6 +125,8 @@ postman/             Postman collection and environment
   frontend always includes it when editing a task.
 - **Who created a task** is stored in `created_by`. It is not part of any response but decides who may
   delete the task.
+- **Registration and login ignore the `Authorization` header**, so an old token left in the
+  browser can not block a new login.
 - **PUT is not allowed** on boards and tasks (405); use PATCH as described in the API documentation.
 
 ## Production / Docker
