@@ -32,9 +32,24 @@ if not SECRET_KEY:
     raise ImproperlyConfigured('SECRET_KEY missing: copy .env.example to .env')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+# Comma separated, e.g. "kanmind.maik-radke.de,127.0.0.1" on the server
+ALLOWED_HOSTS = [h for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h]
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o
+]
+
+# Behind the proxy (Traefik + nginx) the original scheme comes in this header
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Online demo: only the guest login, no new accounts (REGISTRATION_OPEN=False)
+REGISTRATION_OPEN = os.getenv('REGISTRATION_OPEN', 'True') == 'True'
+
+# Guest user of the frontend (shared/js/config.js), see create_guest_user
+GUEST_EMAIL = os.getenv('GUEST_EMAIL', 'kevin@kovacsi.de')
+GUEST_PASSWORD = os.getenv('GUEST_PASSWORD', 'asdasdasd')
+GUEST_FULLNAME = os.getenv('GUEST_FULLNAME', 'Kevin Kovacsi')
 
 
 # Application definition
@@ -55,6 +70,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -90,7 +106,7 @@ WSGI_APPLICATION = 'core.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.getenv('DATABASE_PATH', BASE_DIR / 'db.sqlite3'),
     }
 }
 
@@ -134,6 +150,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email

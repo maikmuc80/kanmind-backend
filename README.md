@@ -2,6 +2,10 @@
 
 REST API for **KanMind**, a Kanban board app. Built with Django and Django REST Framework as a project of the Developer Akademie.
 
+> Developed as part of the Developer Akademie GmbH advanced training program.
+
+Live demo: **https://kanmind.maik-radke.de** (guest login only).
+
 The frontend is **not** part of this repository. It lives at
 [Developer-Akademie-Backendkurs/project.KanMind](https://github.com/Developer-Akademie-Backendkurs/project.KanMind).
 
@@ -11,6 +15,7 @@ The frontend is **not** part of this repository. It lives at
 - Django 6.1
 - Django REST Framework 3.18 with token authentication
 - django-cors-headers, python-dotenv
+- gunicorn and WhiteNoise for production
 - SQLite (created locally, never committed)
 
 ## Quick start
@@ -116,6 +121,25 @@ postman/             Postman collection and environment
   delete the task.
 - **PUT is not allowed** on boards and tasks (405); use PATCH as described in the API documentation.
 
+## Production / Docker
+
+The `Dockerfile` builds a production image (gunicorn, WhiteNoise for the admin files).
+On start it runs the migrations and creates the guest user (`python manage.py create_guest_user`).
+Settings come from environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SECRET_KEY` | – (required) | Django secret key |
+| `DEBUG` | `True` | set `False` online |
+| `ALLOWED_HOSTS` | empty | comma separated host names |
+| `CSRF_TRUSTED_ORIGINS` | empty | e.g. `https://kanmind.example.com` (admin login over https) |
+| `DATABASE_PATH` | `db.sqlite3` | the image uses `/data/db.sqlite3`, mount a volume there |
+| `REGISTRATION_OPEN` | `True` | `False` returns 403 on `/api/registration/` |
+| `GUEST_EMAIL`, `GUEST_PASSWORD`, `GUEST_FULLNAME` | frontend guest | guest user created on start |
+
+The online demo serves frontend and API from one domain; see the deployment files in
+[maikmuc80/kanmind-frontend](https://github.com/maikmuc80/kanmind-frontend).
+
 ## Tests
 
 ```bash
@@ -123,7 +147,7 @@ coverage run manage.py test
 coverage report
 ```
 
-46 tests cover all endpoints, status codes and permissions. Coverage is configured in `.coveragerc`.
+49 tests cover all endpoints, status codes and permissions. Coverage is configured in `.coveragerc`.
 
 Check the code style (PEP 8, 79 characters per line):
 
@@ -143,3 +167,8 @@ Select the environment **KanMind local**, start the server and run the whole col
 (**Run collection**). Keep the order: the first requests register two test users and log in the
 guest; their tokens and the created ids are reused by all later requests. The guest user must exist
 (see above). The last folder deletes the test board again.
+
+## License
+
+Own backend code by Maik Radke. The API specification and the frontend are provided by
+Developer Akademie GmbH under the "Developer Akademie Learning License (Non-commercial)".

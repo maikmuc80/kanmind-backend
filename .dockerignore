@@ -1,0 +1,9 @@
+env/
+.env
+db.sqlite3
+.git/
+**/__pycache__/
+.coverage
+htmlcov/
+staticfiles/
+postman/

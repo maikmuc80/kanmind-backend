@@ -1,4 +1,8 @@
+from io import StringIO
+
 from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.authtoken.models import Token
@@ -127,3 +131,48 @@ class EmailCheckTests(APITestCase):
         self.client.force_authenticate(None)
         response = self.client.get(self.url, {'email': 'max@example.de'})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+@override_settings(REGISTRATION_OPEN=False)
+class RegistrationClosedTests(APITestCase):
+    """POST /api/registration/ when the online demo switches it off."""
+
+    def test_registration_is_403(self):
+        data = {
+            'fullname': 'A B',
+            'email': 'a@b.de',
+            'password': 'x',
+            'repeated_password': 'x',
+        }
+        response = self.client.post(
+            reverse('registration'), data, format='json'
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(User.objects.exists())
+
+
+class CreateGuestUserTests(TestCase):
+    """python manage.py create_guest_user"""
+
+    def test_creates_guest_once(self):
+        call_command('create_guest_user', stdout=StringIO())
+        output = StringIO()
+        call_command('create_guest_user', stdout=output)
+        self.assertIn('exists', output.getvalue())
+        user = User.objects.get()
+        self.assertEqual(user.username, 'kevin@kovacsi.de')
+        self.assertEqual(
+            (user.first_name, user.last_name), ('Kevin', 'Kovacsi')
+        )
+        self.assertTrue(user.check_password('asdasdasd'))
+
+
+class StaleTokenTests(APITestCase):
+    """An old token left in the browser must not block the login."""
+
+    def test_login_ignores_invalid_token(self):
+        User.objects.create_user('a@b.de', 'a@b.de', 'secret123')
+        self.client.credentials(HTTP_AUTHORIZATION='Token invalid')
+        data = {'email': 'a@b.de', 'password': 'secret123'}
+        response = self.client.post(reverse('login'), data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
