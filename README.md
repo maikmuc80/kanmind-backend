@@ -4,7 +4,7 @@ REST API for **KanMind**, a Kanban board app. Built with Django and Django REST 
 
 > Developed as part of the Developer Akademie GmbH advanced training program.
 
-Live demo: **https://kanmind.maik-radke.de** (guest login only).
+Live demo: **https://kanmind.maik-radke.de** (guest login or own test accounts; no email is sent, fictitious addresses work).
 
 The frontend is **not** part of this repository. It lives at
 [Developer-Akademie-Backendkurs/project.KanMind](https://github.com/Developer-Akademie-Backendkurs/project.KanMind).
